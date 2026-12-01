@@ -4,3 +4,6 @@
 
 .visual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:28px 0 42px}.visual-card{margin:0;overflow:hidden;border-radius:26px;background:#fff;border:1px solid var(--line);box-shadow:0 12px 30px #463a1710}.visual-card img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#f5f7ff}.visual-card figcaption{padding:18px 22px 22px}.visual-card figcaption b{display:block;font:20px 'Jua',sans-serif;margin-bottom:5px}.visual-card figcaption span{color:var(--muted);font-size:14px}.reading-visuals .visual-card img{aspect-ratio:16/10}.coding-visuals .visual-card img{aspect-ratio:16/9}
 @media(max-width:760px){.visual-grid{grid-template-columns:1fr;gap:16px}.visual-card figcaption{padding:15px 17px}.visual-card figcaption b{font-size:18px}}
+
+.hero-banner{border-radius:28px;overflow:hidden;box-shadow:0 18px 42px #463a1720;background:#fff}.hero-banner img{display:block;width:100%;height:auto;object-fit:contain}
+@media(max-width:760px){.hero-banner{border-radius:20px}}
