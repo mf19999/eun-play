@@ -1,3 +1,21 @@
 document.querySelectorAll('[data-year]').forEach(el=>el.textContent=new Date().getFullYear());
 const form=document.querySelector('#applyForm');
-if(form){form.addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(form);const lines=['[으니쌤의 창의놀이터 수업 신청]','보호자 성함: '+(d.get('guardian')||''),'연락 가능한 번호: '+(d.get('phone')||''),'학생 학년: '+(d.get('grade')||''),'희망 수업: '+(d.getAll('course').join(', ')||''),'희망 요일/시간: '+(d.get('schedule')||''),'문의 내용: '+(d.get('message')||'')];const msg=lines.join('\n');try{await navigator.clipboard.writeText(msg);document.querySelector('#formMessage').textContent='신청 내용이 복사되었습니다. 카카오톡에서 mf1999를 검색해 붙여넣어 보내 주세요.';}catch(err){document.querySelector('#formMessage').textContent='복사가 지원되지 않는 환경입니다. 입력 내용을 확인한 뒤 카카오톡 mf1999로 문의해 주세요.';}});}
+if(form){
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const button=form.querySelector('button[type="submit"]');
+    const notice=document.querySelector('#formMessage');
+    const d=new FormData(form);
+    const payload={guardian:String(d.get('guardian')||'').trim(),phone:String(d.get('phone')||'').trim(),grade:String(d.get('grade')||''),courses:d.getAll('course'),schedule:String(d.get('schedule')||'').trim(),message:String(d.get('message')||'').trim()};
+    if(!payload.courses.length){notice.textContent='희망 수업을 하나 이상 선택해 주세요.';return;}
+    if(!window.supabase||!window.SUPABASE_URL||!window.SUPABASE_ANON_KEY){notice.textContent='문의 시스템 설정을 확인 중입니다. 잠시 후 다시 시도해 주세요.';return;}
+    button.disabled=true;button.textContent='전송 중...';
+    try{
+      const client=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);
+      const {error}=await client.from('inquiries').insert(payload);
+      if(error)throw error;
+      form.reset();notice.textContent='문의가 정상적으로 접수되었습니다. 확인 후 입력하신 연락처로 안내해 드리겠습니다.';
+    }catch(err){console.error(err);notice.textContent='전송하지 못했습니다. 잠시 후 다시 시도하거나 카카오톡 mf1999로 문의해 주세요.';}
+    finally{button.disabled=false;button.textContent='문의 내용 전송하기';}
+  });
+}
