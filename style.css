@@ -10,3 +10,5 @@
 
 /* 관리자 페이지 바로가기 */
 .admin-link{padding:8px 14px;border:1px solid #d9d1ff;border-radius:999px;background:#f1efff;color:#6650c7!important;font-weight:bold;white-space:nowrap;font-size:13px}.admin-link:hover{background:#e6e1ff}
+
+.math-recommend{margin:22px 0 34px}.math-info{padding:26px}.math-info h2{margin-top:0}.math-cta{text-align:center;margin:30px 0 10px}
