@@ -15,7 +15,7 @@ if(form){
       const {error}=await client.from('inquiries').insert(payload);
       if(error)throw error;
       form.reset();notice.textContent='문의가 정상적으로 접수되었습니다. 확인 후 입력하신 연락처로 안내해 드리겠습니다.';
-    }catch(err){console.error(err);notice.textContent='전송하지 못했습니다. 잠시 후 다시 시도하거나 카카오톡 mf1999로 문의해 주세요.';}
+    }catch(err){console.error(err);const code=String(err?.code||'NETWORK_OR_CONFIG');notice.textContent='전송하지 못했습니다. 오류 코드: '+code+'. 잠시 후 다시 시도해 주세요.';}
     finally{button.disabled=false;button.textContent='문의 내용 전송하기';}
   });
 }
