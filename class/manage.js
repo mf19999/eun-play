@@ -28,7 +28,7 @@ const topicOutlineByTitle=new Map(Object.entries({"나의 장점":["나의 가�
 let topicWritingLevel='beginner';
 try{if(localStorage.getItem('eun-topic-writing-level')==='advanced')topicWritingLevel='advanced'}catch{}
 function topicLevelPicker(){
-  return '<div class="tools no-print" role="group" aria-label="글쓰기 수준"><strong style="align-self:center;margin-right:4px">글쓰기 수준</strong>'+[['beginner','저학년'],['advanced','상급자']].map(([level,label])=>'<button type="button" data-topic-level="'+level+'" class="'+(topicWritingLevel===level?'active':'')+'" aria-pressed="'+(topicWritingLevel===level)+'" onclick="setTopicWritingLevel(this.dataset.topicLevel)">'+label+'</button>').join('')+'</div>';
+  return '<div class="tools no-print" role="group" aria-label="글쓰기 수준"><strong style="align-self:center;margin-right:4px">글쓰기 수준</strong>'+[['beginner','저학년'],['advanced','고학년']].map(([level,label])=>'<button type="button" data-topic-level="'+level+'" class="'+(topicWritingLevel===level?'active':'')+'" aria-pressed="'+(topicWritingLevel===level)+'" onclick="setTopicWritingLevel(this.dataset.topicLevel)">'+label+'</button>').join('')+'</div>';
 }
 function topicOutline(b){
   const custom=Array.isArray(b.outline)?b.outline.filter(s=>typeof s==='string'&&s.trim()):[];
