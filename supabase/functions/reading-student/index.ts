@@ -46,7 +46,17 @@ Deno.serve(async(req)=>{
   const s=await student(b.token),owner=s.owner_id,slot=s.slot;
   if(action==="logout"){check(await db.from("reading_student_sessions").delete().eq("token_hash",await hash(b.token)));return res({ok:true})}
   const plan=await getPlan(owner),p=plan.plan_data;
-  if(action==="dashboard"){const posts=check(await scoped("reading_student_posts",owner).eq("slot",slot));return res({slot,name:plan.student_labels?.[slot-1]||p.students[slot-1],assignments:p.days.map((d:any)=>{const [id,call,part]=d.slots[slot-1];const q=p.books[id];return {date:d.date,day:d.day,id,title:q.title,field:q.field,call:q.calls[call],part,major:q.major,mid:q.mid,pages:q.pages,completed:posts.some((x:any)=>x.book_id===id),teacher_checked:posts.some((x:any)=>x.book_id===id&&x.teacher_checked)}}),books:p.books.map((q:any,id:number)=>({id,title:q.title,field:q.field})).filter((q:any)=>q.field!=="자유독서")})}
+  if(action==="dashboard"){
+   const posts=check(await scoped("reading_student_posts",owner).eq("slot",slot));
+   const allQuestions:any[]=[],attempts:any[]=[];
+   for(let offset=0;;offset+=500){const rows=check(await db.from("reading_student_posts").select("book_id,slot,version").eq("owner_id",owner).eq("plan_key",PLAN).order("book_id").order("slot").range(offset,offset+499));allQuestions.push(...rows);if(rows.length<500)break}
+   for(let offset=0;;offset+=500){const rows=check(await db.from("reading_student_attempts").select("book_id,author_slot,question_version").eq("owner_id",owner).eq("plan_key",PLAN).eq("solver_slot",slot).order("book_id").order("author_slot").range(offset,offset+499));attempts.push(...rows);if(rows.length<500)break}
+   const done=new Set(attempts.map(a=>a.book_id+":"+a.author_slot+":"+a.question_version));
+   const stats=new Map<number,{quiz_total:number,quiz_available:number,quiz_solved:number}>();
+   for(const q of allQuestions){const c=stats.get(q.book_id)||{quiz_total:0,quiz_available:0,quiz_solved:0};c.quiz_total++;if(q.slot!==slot){c.quiz_available++;if(done.has(q.book_id+":"+q.slot+":"+q.version))c.quiz_solved++}stats.set(q.book_id,c)}
+   const counts=(id:number)=>stats.get(id)||{quiz_total:0,quiz_available:0,quiz_solved:0};
+   return res({slot,name:plan.student_labels?.[slot-1]||p.students[slot-1],assignments:p.days.map((d:any)=>{const [id,call,part]=d.slots[slot-1];const q=p.books[id];return {date:d.date,day:d.day,id,title:q.title,field:q.field,call:q.calls[call],part,major:q.major,mid:q.mid,pages:q.pages,completed:posts.some((x:any)=>x.book_id===id),teacher_checked:posts.some((x:any)=>x.book_id===id&&x.teacher_checked),...counts(id)}}),books:p.books.map((q:any,id:number)=>({id,title:q.title,field:q.field,...counts(id)})).filter((q:any)=>q.field!=="자유독서")})
+  }
   const book=Number(b.book),q=p.books[book];if(!Number.isInteger(book)||!q||q.field==="자유독서")fail("계획에 있는 지정 도서를 선택해 주세요.");
   if(action==="book"){const posts=check(await scoped("reading_student_posts",owner).eq("book_id",book).order("slot"));const attempts=check(await scoped("reading_student_attempts",owner).eq("book_id",book).eq("solver_slot",slot));const reports=check(await scoped("reading_student_attempts",owner).eq("book_id",book).eq("author_slot",slot));return res({book:q,quizzes:posts.map((x:any)=>publicQuiz(x,slot,attempts.find((a:any)=>a.author_slot===x.slot&&a.question_version===x.version))),reports:reports.filter((x:any)=>x.report&&posts.some((p:any)=>p.slot===slot&&p.version===x.question_version)).map((x:any)=>({slot:x.solver_slot,report:x.report}))})}
   if(action==="save"){
