@@ -25,18 +25,21 @@ Deno.serve(async(req)=>{
    const jwt=req.headers.get("Authorization")?.replace(/^Bearer /i,"");if(!jwt)fail("관리자 로그인이 필요합니다.",401);
    const {data:u,error}=await db.auth.getUser(jwt);if(error||u.user?.email!=="mf1999@naver.com")fail("관리자 권한이 필요합니다.",403);
    const owner=u.user.id;const plan=await getPlan(owner);
-   if(action==="adminList"){const rows=check(await scoped("reading_student_access",owner));return res({students:plan.plan_data.students.map((s:string,i:number)=>({slot:i+1,name:plan.student_labels?.[i]||s,issued:rows.some((r:any)=>r.slot===i+1)}))})}
-   if(action==="adminIssue"){const slot=Number(b.slot),pin=str(b.pin,12);if(!Number.isInteger(slot)||slot<1||slot>13||! /^[0-9]{4,8}$/.test(pin))fail("학생 번호와 4~8자리 PIN을 확인해 주세요.");
-    const code=random(),codeHash=await hash(code);check(await db.from("reading_student_access").upsert({owner_id:owner,plan_key:PLAN,slot,code_hash:codeHash,pin_hash:await hash(codeHash+":"+pin),updated_at:new Date().toISOString()},{onConflict:"owner_id,plan_key,slot"}));
-    check(await db.from("reading_student_sessions").delete().eq("owner_id",owner).eq("plan_key",PLAN).eq("slot",slot));return res({code,slot})}
+   if(action==="adminList"){const rows=check(await scoped("reading_student_access",owner));return res({students:plan.plan_data.students.map((s:string,i:number)=>({slot:i+1,name:plan.student_labels?.[i]||s,issued:rows.some((r:any)=>r.slot===i+1&&r.password_ready)}))})}
+   if(action==="adminIssue"){const slot=Number(b.slot),pin=str(b.pin,12);if(!Number.isInteger(slot)||slot<1||slot>13||! /^[0-9]{6,12}$/.test(pin))fail("학생 번호와 6~12자리 숫자 비밀번호를 확인해 주세요.");
+    const result=check(await db.rpc("reading_student_set_password",{p_owner:owner,p_slot:slot,p_pin:pin}));
+    if(result.status==="weak")fail("연속되거나 반복되는 숫자 비밀번호는 사용할 수 없습니다.");
+    if(result.status==="duplicate")fail("다른 학생과 동일한 비밀번호는 사용할 수 없습니다.");
+    if(result.status!=="ok")fail("비밀번호 설정에 실패했습니다.");return res({ok:true,slot})}
    if(action==="adminDelete"){const book=Number(b.book),slot=Number(b.slot);if(!Number.isInteger(book)||!Number.isInteger(slot))fail("도서와 학생을 확인해 주세요.");check(await db.from("reading_student_posts").delete().eq("owner_id",owner).eq("plan_key",PLAN).eq("book_id",book).eq("slot",slot));return res({ok:true})}
    const book=Number(b.book);const posts=check(await scoped("reading_student_posts",owner).eq("book_id",book));const attempts=check(await scoped("reading_student_attempts",owner).eq("book_id",book));return res({books:plan.plan_data.books.map((q:any,i:number)=>({id:i,title:q.title,field:q.field})).filter((q:any)=>q.field!=="자유독서"),posts,attempts})
   }
   if(action==="login"){
-   const code=str(b.code,32).toLowerCase(),pin=str(b.pin,12),slot=Number(b.slot);if(! /^[a-f0-9]{32}$/.test(code)||! /^[0-9]{4,8}$/.test(pin)||!Number.isInteger(slot)||slot<1||slot>13)fail("접속코드와 PIN을 확인해 주세요.",401);
-   const codeHash=await hash(code),a=check(await db.from("reading_student_access").select("owner_id,slot,pin_hash").eq("code_hash",codeHash).eq("plan_key",PLAN).eq("slot",slot).maybeSingle());
-   if(!a||a.pin_hash!==await hash(codeHash+":"+pin))fail("접속코드와 PIN을 확인해 주세요.",401);
-   const token=random();check(await db.from("reading_student_sessions").insert({token_hash:await hash(token),owner_id:a.owner_id,slot,plan_key:PLAN,expires_at:new Date(Date.now()+8*3600000).toISOString()}));return res({token})
+   const pin=str(b.pin,12),slot=Number(b.slot);if(! /^[0-9]{6,12}$/.test(pin)||!Number.isInteger(slot)||slot<1||slot>13)fail("학생 번호와 비밀번호를 확인해 주세요.",401);
+   const token=random();const result=check(await db.rpc("reading_student_password_login",{p_slot:slot,p_pin:pin,p_token_hash:await hash(token)}));
+   if(result.status==="locked")fail("로그인 시도가 너무 많습니다. 10분 후 다시 시도해 주세요.",429);
+   if(result.status!=="ok")fail("학생 번호와 비밀번호를 확인해 주세요.",401);
+   return res({token})
   }
   const s=await student(b.token),owner=s.owner_id,slot=s.slot;
   if(action==="logout"){check(await db.from("reading_student_sessions").delete().eq("token_hash",await hash(b.token)));return res({ok:true})}
