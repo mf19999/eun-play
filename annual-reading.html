@@ -100,6 +100,7 @@ function studentQuizColumns(e,posts){
  const rating=Number(p.rating);
  return ['제출',p.teacher_checked?'확인':'미확인',p.rating!=null&&Number.isInteger(rating)&&rating>=1&&rating<=5?rating+'점':'—'];
 }
+function ratingStars(rating){const n=Number.parseInt(rating,10),stars=node('span','★'.repeat(n)+'☆'.repeat(5-n),'rp-rating');stars.setAttribute('aria-label','별점 '+n+'점 / 5점');stars.title='별점 '+n+'점 / 5점';return stars}
 function drawStudent(){
  setNote('학생별 독서계획 · 도서가 있는 줄을 클릭하면 독서 진도, 퀴즈 내용 및 교사 확인을 관리할 수 있습니다.');
  const i=Number($('student').value),es=daysFiltered().map(d=>entry(d,i)).filter(searchMatches),wrap=node('div'),tools=node('div',null,'rp-controls rp-noprint');
@@ -109,7 +110,7 @@ function drawStudent(){
  wrap.append(es.length?buildTable(['날짜','분야','도서명','청구기호','분량','교과 대단원 / 중단원','상태','퀴즈 제출','교사 확인','별점','대체 도서'],es.map(e=>{
   const [quiz,checked,rating]=studentQuizColumns(e,posts),q=badge(quiz),c=badge(checked);
   if(quiz==='제출')q.classList.add('done');if(checked==='확인')c.classList.add('done');
-  return [dateText(e.day),fieldTag(e.book.field),node('strong',e.book.title),e.call,e.part,[e.book.major,e.book.mid].filter(Boolean).join('\n')||'—',badge(e.progress.status),quiz==='—'?quiz:q,checked==='—'?checked:c,rating==='—'?rating:node('span','★ '+rating,'rp-rating'),[e.progress.replacement_title,e.progress.replacement_call].filter(Boolean).join('\n')||'—'];
+  return [dateText(e.day),fieldTag(e.book.field),node('strong',e.book.title),e.call,e.part,[e.book.major,e.book.mid].filter(Boolean).join('\n')||'—',badge(e.progress.status),quiz==='—'?quiz:q,checked==='—'?checked:c,rating==='—'?rating:ratingStars(rating),[e.progress.replacement_title,e.progress.replacement_call].filter(Boolean).join('\n')||'—'];
  }),index=>openEditor(es[index])):empty());
  return wrap;
 }
